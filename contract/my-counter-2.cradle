@@ -1,4 +1,4 @@
-// Counter untuk menguji storage, event, dan access control di CradleScript.
+// Counter contract for testing storage, events, and access control in CradleScript.
 
 blueprint Counter {
     store {
@@ -16,7 +16,7 @@ blueprint Counter {
         announce Incremented(sender, count);
     }
 
-    // Hanya pemilik kontrak yang boleh mereset counter.
+    // Only the contract owner can reset the counter.
     action reset() {
         ensure(sender == owner, NotOwner);
         count = 0;
