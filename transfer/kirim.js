@@ -9,61 +9,41 @@ const {
 } = require("@solana/web3.js");
 const fs = require("fs");
 
-// 1. Konek ke RPC Solieum Testnet dengan commitment "processed"
-const connection = new Connection(
-  "https://rpc.testnet.solieum.com/solana",
-  "processed"
-);
+const rpc = new Connection("https://rpc.testnet.solieum.com/solana", "processed");
+const kunci = Uint8Array.from(JSON.parse(fs.readFileSync("rahasia.json", "utf8")));
+const pengirim = Keypair.fromSecretKey(kunci);
+const penerima = new PublicKey("3wNwW1TnquLvziPm1VN8wQTGzi84o9qaDecHeahcCXBS");
 
-// 2. Load wallet pengirim dari rahasia.json
-const secretKey = Uint8Array.from(
-  JSON.parse(fs.readFileSync("rahasia.json", "utf8"))
-);
-const pengirim = Keypair.fromSecretKey(secretKey);
+async function transfer(jumlah) {
+  const tx = new Transaction().add(
+    SystemProgram.transfer({
+      fromPubkey: pengirim.publicKey,
+      toPubkey: penerima,
+      lamports: jumlah * LAMPORTS_PER_SOL,
+    })
+  );
+  return sendAndConfirmTransaction(rpc, tx, [pengirim]);
+}
 
-// 3. Alamat tujuan ( wallet phantom)
-const tujuan = new PublicKey("3wNwW1TnquLvziPm1VN8wQTGzi84o9qaDecHeahcCXBS");
+async function jalan() {
+  console.log("wallet:", pengirim.publicKey.toBase58());
+  const saldo = await rpc.getBalance(pengirim.publicKey);
+  console.log("saldo:", saldo / LAMPORTS_PER_SOL, "SOL");
 
-async function main() {
-  console.log("Pengirim:", pengirim.publicKey.toBase58());
-  const saldo = await connection.getBalance(pengirim.publicKey);
-  console.log("Saldo awal:", saldo / LAMPORTS_PER_SOL, "SOL");
-
-  // --- TRANSFER 1: Sukses (0.001 SOL) ---
   try {
-    console.log("\n[1] Mengirim transfer sukses 0.001 SOL...");
-    const tx = new Transaction().add(
-      SystemProgram.transfer({
-        fromPubkey: pengirim.publicKey,
-        toPubkey: tujuan,
-        lamports: 0.001 * LAMPORTS_PER_SOL,
-      })
-    );
-
-    const signature = await sendAndConfirmTransaction(connection, tx, [pengirim]);
-    console.log("Transfer sukses! Signature:", signature);
-
-    const status = await connection.getSignatureStatuses([signature]);
-    console.log("Status transaksi:", status.value[0]);
-  } catch (err) {
-    console.error("Transfer 1 gagal:", err.message);
+    const sig = await transfer(0.001);
+    const status = await rpc.getSignatureStatuses([sig]);
+    console.log("sig:", sig);
+    console.log("status:", status.value[0]);
+  } catch (e) {
+    console.log("gagal kirim:", e.message);
   }
 
-  // --- TRANSFER 2: Sengaja gagal (lebih besar dari saldo) ---
   try {
-    console.log("\n[2] Mencoba transfer gagal (100 SOL)...");
-    const txGagal = new Transaction().add(
-      SystemProgram.transfer({
-        fromPubkey: pengirim.publicKey,
-        toPubkey: tujuan,
-        lamports: 100 * LAMPORTS_PER_SOL,
-      })
-    );
-
-    await sendAndConfirmTransaction(connection, txGagal, [pengirim]);
-  } catch (err) {
-    console.log("Error berhasil ketangkep:", err.message);
+    await transfer(100);
+  } catch (e) {
+    console.log("tes gagal:", e.message);
   }
 }
 
-main();
+jalan();
