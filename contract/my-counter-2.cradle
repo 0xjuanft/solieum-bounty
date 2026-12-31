@@ -1,36 +1,28 @@
-// CradleScript — a clean counter. One source, deploys to every target chain.
-// Build it:  cradle build examples/counter.cradle
-// Compile & deploy in Solve - Cradle Studio (Deploy panel), or: cradle build my-counter-2.cradle.
+// Counter untuk menguji storage, event, dan access control di CradleScript.
 
 blueprint Counter {
-    store {// my-counter-2 — built with Solve - Cradle Studio (CradleScript). One source → EVM + Solana.
-
+    store {
         count: u64 = 0;
         owner: address protected = sender;
     }
 
-    // ▸ signal Incremented(by: address, newValue: u64)  —  on-chain log emitted by increment
     signal Incremented(by: address, newValue: u64);
-    // ▸ signal Reset(by: address)  —  on-chain log emitted by reset
     signal Reset(by: address);
 
     setup {}
 
-    // ▸ action increment()  —  emits Incremented; writes count
     action increment() {
-        
-        count = checked_add(count, 1);   // safe arithmetic -> no USVE finding
+        count = checked_add(count, 1);
         announce Incremented(sender, count);
     }
 
-    // ▸ action reset()  —  owner-only; guards: NotOwner; emits Reset; writes count
+    // Hanya pemilik kontrak yang boleh mereset counter.
     action reset() {
-        ensure(sender == owner, NotOwner);   // owner-only -> access control OK
+        ensure(sender == owner, NotOwner);
         count = 0;
         announce Reset(sender);
     }
 
-    // ▸ action get()  —  view (read-only); returns u64
     read action get() -> u64 {
         give count;
     }
