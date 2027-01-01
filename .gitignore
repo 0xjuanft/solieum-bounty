@@ -1,0 +1,4 @@
+**/rahasia.json
+**/node_modules/
+.env
+*.log
